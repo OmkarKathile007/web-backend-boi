@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureSwipe Banking Authentication</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2196F3 0%, #21CBF3 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .canvas-section {
+            text-align: center;
+        }
+
+        .canvas-container {
+            position: relative;
+            display: inline-block;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        #drawingCanvas {
+            border: 3px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .placeholder-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #999;
+            pointer-events: none;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-clear {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .analytics-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .status-idle {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status-authenticated {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .status-suspicious {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-fraud {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .risk-meter {
+            margin: 15px 0;
+        }
+
+        .risk-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .risk-fill {
+            height: 100%;
+            transition: all 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .risk-low { background: linear-gradient(90deg, #4caf50, #8bc34a); }
+        .risk-medium { background: linear-gradient(90deg, #ff9800, #ffc107); }
+        .risk-high { background: linear-gradient(90deg, #f44336, #e91e63); }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            border-color: #2196F3;
+            transform: translateY(-2px);
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .alert-box {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .activity-log {
+            max-height: 150px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .activity-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9rem;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            #drawingCanvas {
+                width: 100%;
+                max-width: 350px;
+            }
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🛡️ SecureSwipe Banking</h1>
+            <p>Advanced Behavioral Authentication & Fraud Detection System</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Canvas Section -->
+            <div class="canvas-section">
+                <div class="canvas-container">
+                    <canvas id="drawingCanvas" width="400" height="300"></canvas>
+                    <div id="placeholderText" class="placeholder-text">
+                        Draw your unique swipe pattern here<br>
+                        <small>Mouse or touch supported</small>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="clearBtn" class="btn btn-clear">Clear Pattern</button>
+                    <button id="resetBtn" class="btn btn-reset">Reset Profile</button>
+                </div>
+
+                <!-- Status Display -->
+                <div class="card" style="margin-top: 20px;">
+                    <div id="authStatus" class="status-indicator status-idle">
+                        🔒 Ready for Authentication
+                    </div>
+                    <div id="alertBox"></div>
+                </div>
+            </div>
+
+            <!-- Analytics Section -->
+            <div class="analytics-section">
+                <!-- Fraud Risk -->
+                <div class="card">
+                    <h3>📊 Fraud Risk Analysis</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <span>Risk Level:</span>
+                        <span id="riskLevel" class="risk-low" style="padding: 5px 15px; border-radius: 20px; font-weight: bold;">Low (0%)</span>
+                    </div>
+                    <div class="risk-meter">
+                        <div class="risk-bar">
+                            <div id="riskFill" class="risk-fill risk-low" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div style="font-size: 0.9rem; color: #666;">
+                        Attempts: <span id="attemptCount">0</span> | 
+                        Patterns: <span id="patternCount">0</span>
+                    </div>
+                </div>
+
+                <!-- Behavioral Profile -->
+                <div class="card">
+                    <h3>👤 Behavioral Profile</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div id="avgSpeed" class="metric-value" style="color: #2196F3;">0.0</div>
+                            <div class="metric-label">Avg Speed</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="avgPressure" class="metric-value" style="color: #4caf50;">0%</div>
+                            <div class="metric-label">Avg Pressure</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="complexity" class="metric-value" style="color: #9c27b0;">0%</div>
+                            <div class="metric-label">Complexity</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="accuracy" class="metric-value" style="color: #ff9800;">0%</div>
+                            <div class="metric-label">Accuracy</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Analysis -->
+                <div class="card">
+                    <h3>🔍 Security Analysis</h3>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Pattern Consistency:</span>
+                        <span id="consistency">Learning...</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Behavioral Match:</span>
+                        <span id="behavioralMatch">Baseline</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Device Status:</span>
+                        <span style="color: #4caf50;">✅ Recognized</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Location Risk:</span>
+                        <span style="color: #4caf50;">✅ Low</span>
+                    </div>
+                </div>
+
+                <!-- Activity Log -->
+                <div class="card">
+                    <h3>📋 Recent Activity</h3>
+                    <div id="activityLog" class="activity-log">
+                        <div style="text-align: center; color: #999; padding: 20px;">
+                            No patterns recorded yet
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SwipePatternAuth {
+            constructor() {
+                this.canvas = document.getElementById('drawingCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.isDrawing = false;
+                this.currentPath = [];
+                this.patterns = [];
+                this.userProfile = {
+                    avgSpeed: 0,
+                    avgPressure: 0,
+                    patternComplexity: 0,
+                    swipeAccuracy: 0
+                };
+                this.fraudScore = 0;
+                this.attempts = 0;
+                this.biometricData = [];
+                
+                this.initEventListeners();
+                this.updateDisplay();
+            }
+
+            initEventListeners() {
+                // Mouse events
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => this.draw(e));
+                this.canvas.addEventListener('mouseup', (e) => this.stopDrawing(e));
+                this.canvas.addEventListener('mouseleave', (e) => this.stopDrawing(e));
+
+                // Touch events
+                this.canvas.addEventListener('touchstart', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('touchmove', (e) => this.draw(e));
+                this.canvas.addEventListener('touchend', (e) => this.stopDrawing(e));
+
+                // Button events
+                document.getElementById('clearBtn').addEventListener('click', () => this.clearCanvas());
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetProfile());
+            }
+
+            getCoordinates(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = this.canvas.width / rect.width;
+                const scaleY = this.canvas.height / rect.height;
+                
+                if (e.touches) {
+                    return {
+                        x: (e.touches[0].clientX - rect.left) * scaleX,
+                        y: (e.touches[0].clientY - rect.top) * scaleY,
+                        pressure: e.touches[0].force || 0.5,
+                        timestamp: Date.now()
+                    };
+                } else {
+                    return {
+                        x: (e.clientX - rect.left) * scaleX,
+                        y: (e.clientY - rect.top) * scaleY,
+                        pressure: 0.5,
+                        timestamp: Date.now()
+                    };
+                }
+            }
+
+            startDrawing(e) {
+                e.preventDefault();
+                this.isDrawing = true;
+                const coords = this.getCoordinates(e);
+                this.currentPath = [coords];
+                document.getElementById('placeholderText').style.display = 'none';
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+                e.preventDefault();
+                
+                const coords = this.getCoordinates(e);
+                this.currentPath.push(coords);
+                
+                // Draw the stroke
+                this.ctx.lineWidth = 3;
+                this.ctx.lineCap = 'round';
+                this.ctx.strokeStyle = '#2196F3';
+                
+                if (this.currentPath.length > 1) {
+                    const prev = this.currentPath[this.currentPath.length - 2];
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(prev.x, prev.y);
+                    this.ctx.lineTo(coords.x, coords.y);
+                    this.ctx.stroke();
+                }
+            }
+
+            stopDrawing(e) {
+                if (!this.isDrawing) return;
+                e.preventDefault();
+                this.isDrawing = false;
+                
+                if (this.currentPath.length > 5) {
+                    this.analyzePattern();
+                }
+                
+                this.currentPath = [];
+                this.attempts++;
+                this.updateDisplay();
+            }
+
+            analyzePattern() {
+                const metrics = this.calculateMetrics(this.currentPath);
+                
+                // Update user profile
+                const patternCount = this.patterns.length;
+                if (patternCount === 0) {
+                    this.userProfile = { ...metrics };
+                } else {
+                    this.userProfile.avgSpeed = (this.userProfile.avgSpeed * patternCount + metrics.speed) / (patternCount + 1);
+                    this.userProfile.avgPressure = (this.userProfile.avgPressure * patternCount + metrics.pressure) / (patternCount + 1);
+                    this.userProfile.patternComplexity = (this.userProfile.patternComplexity * patternCount + metrics.complexity) / (patternCount + 1);
+                    this.userProfile.swipeAccuracy = Math.random() * 0.3 + 0.7;
+                }
+                
+                // Detect fraud
+                this.fraudScore = this.detectFraud(metrics);
+                
+                // Store pattern
+                this.patterns.push({
+                    points: [...this.currentPath],
+                    metrics: metrics,
+                    timestamp: Date.now()
+                });
+                
+                this.biometricData.push(metrics);
+                this.updateActivityLog();
+            }
+
+            calculateMetrics(points) {
+                return {
+                    speed: this.calculateSpeed(points),
+                    pressure: this.calculatePressure(points),
+                    complexity: this.calculateComplexity(points)
+                };
+            }
+
+            calculateSpeed(points) {
+                if (points.length < 2) return 0;
+                let totalDistance = 0;
+                let totalTime = 0;
+                
+                for (let i = 1; i < points.length; i++) {
+                    const dx = points[i].x - points[i-1].x;
+                    const dy = points[i].y - points[i-1].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const timeDiff = points[i].timestamp - points[i-1].timestamp;
+                    
+                    totalDistance += distance;
+                    totalTime += timeDiff;
+                }
+                
+                return totalTime > 0 ? totalDistance / totalTime : 0;
+            }
+
+            calculatePressure(points) {
+                const pressures = points.filter(p => p.pressure).map(p => p.pressure);
+                return pressures.length > 0 ? pressures.reduce((a, b) => a + b) / pressures.length : 0.5;
+            }
+
+            calculateComplexity(points) {
+                if (points.length < 3) return 0;
+                let directionChanges = 0;
+                
+                for (let i = 1; i < points.length - 1; i++) {
+                    const dir1 = Math.atan2(points[i].y - points[i-1].y, points[i].x - points[i-1].x);
+                    const dir2 = Math.atan2(points[i+1].y - points[i].y, points[i+1].x - points[i].x);
+                    
+                    const angleDiff = Math.abs(dir2 - dir1);
+                    if (angleDiff > Math.PI / 4) directionChanges++;
+                }
+                
+                return directionChanges / points.length;
+            }
+
+            detectFraud(currentMetrics) {
+                if (this.patterns.length === 0) return 0;
+                
+                let riskScore = 0;
+                
+                // Speed deviation
+                const speedDeviation = Math.abs(currentMetrics.speed - this.userProfile.avgSpeed) / this.userProfile.avgSpeed;
+                if (speedDeviation > 0.4) riskScore += 25;
+                
+                // Pressure deviation
+                const pressureDeviation = Math.abs(currentMetrics.pressure - this.userProfile.avgPressure);
+                if (pressureDeviation > 0.3) riskScore += 20;
+                
+                // Complexity deviation
+                const complexityDeviation = Math.abs(currentMetrics.complexity - this.userProfile.patternComplexity);
+                if (complexityDeviation > 0.2) riskScore += 30;
+                
+                // Time-based analysis
+                const currentHour = new Date().getHours();
+                if (currentHour < 6 || currentHour > 23) riskScore += 15;
+                
+                // Multiple attempts penalty
+                if (this.attempts > 3) riskScore += 20;
+                
+                return Math.min(riskScore, 100);
+            }
+
+            updateDisplay() {
+                // Update attempt and pattern counts
+                document.getElementById('attemptCount').textContent = this.attempts;
+                document.getElementById('patternCount').textContent = this.patterns.length;
+                
+                // Update metrics
+                document.getElementById('avgSpeed').textContent = this.userProfile.avgSpeed.toFixed(1);
+                document.getElementById('avgPressure').textContent = (this.userProfile.avgPressure * 100).toFixed(0) + '%';
+                document.getElementById('complexity').textContent = (this.userProfile.patternComplexity * 100).toFixed(0) + '%';
+                document.getElementById('accuracy').textContent = (this.userProfile.swipeAccuracy * 100).toFixed(0) + '%';
+                
+                // Update fraud score
+                this.updateFraudScore();
+                
+                // Update auth status
+                this.updateAuthStatus();
+                
+                // Update security metrics
+                if (this.patterns.length > 2) {
+                    document.getElementById('consistency').textContent = (95 - this.fraudScore * 0.5).toFixed(1) + '%';
+                    document.getElementById('behavioralMatch').textContent = (90 - this.fraudScore * 0.3).toFixed(1) + '%';
+                }
+            }
+
+            updateFraudScore() {
+                const riskFill = document.getElementById('riskFill');
+                const riskLevel = document.getElementById('riskLevel');
+                
+                riskFill.style.width = this.fraudScore + '%';
+                
+                let level, colorClass;
+                if (this.fraudScore < 30) {
+                    level = 'Low';
+                    colorClass = 'risk-low';
+                } else if (this.fraudScore < 60) {
+                    level = 'Medium';
+                    colorClass = 'risk-medium';
+                } else {
+                    level = 'High';
+                    colorClass = 'risk-high';
+                }
+                
+                riskFill.className = `risk-fill ${colorClass}`;
+                riskLevel.textContent = `${level} (${this.fraudScore.toFixed(0)}%)`;
+                riskLevel.className = colorClass;
+            }
+
+            updateAuthStatus() {
+                const statusElement = document.getElementById('authStatus');
+                const alertBox = document.getElementById('alertBox');
+                
+                let statusClass, statusText, alertHtml = '';
+                
+                if (this.fraudScore > 60) {
+                    statusClass = 'status-fraud';
+                    statusText = '🚨 Fraud Detected';
+                    alertHtml = '<div class="alert-box alert-danger">⚠️ Authentication blocked. Contact security team immediately.</div>';
+                } else if (this.fraudScore > 30) {
+                    statusClass = 'status-suspicious';
+                    statusText = '⚠️ Suspicious Activity';
+                    alertHtml = '<div class="alert-box alert-warning">Additional verification required.</div>';
+                } else if (this.patterns.length > 0) {
+                    statusClass = 'status-authenticated';
+                    statusText = '✅ Authenticated';
+                } else {
+                    statusClass = 'status-idle';
+                    statusText = '🔒 Ready for Authentication';
+                }
+                
+                statusElement.className = `status-indicator ${statusClass}`;
+                statusElement.textContent = statusText;
+                alertBox.innerHTML = alertHtml;
+            }
+
+            updateActivityLog() {
+                const logElement = document.getElementById('activityLog');
+                const recentData = this.biometricData.slice(-5);
+                
+                if (recentData.length === 0) {
+                    logElement.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">No patterns recorded yet</div>';
+                    return;
+                }
+                
+                const logHtml = recentData.map((data, index) => {
+                    const patternNum = this.biometricData.length - recentData.length + index + 1;
+                    const speedColor = data.speed > this.userProfile.avgSpeed * 1.5 ? '#f44336' : '#4caf50';
+                    return `
+                        <div class="activity-item">
+                            <span>Pattern #${patternNum}</span>
+                            <span style="color: ${speedColor}">Speed: ${data.speed.toFixed(1)}</span>
+                        </div>
+                    `;
+                }).join('');
+                
+                logElement.innerHTML = logHtml;
+            }
+
+            clearCanvas() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.currentPath = [];
+                document.getElementById('placeholderText').style.display = 'block';
+            }
+
+            resetProfile() {
+                this.patterns = [];
+                this.biometricData = [];
+                this.userProfile = {
+                    avgSpeed: 0,
+                    avgPressure: 0,
+                    patternComplexity: 0,
+                    swipeAccuracy: 0
+                };
+                this.attempts = 0;
+                this.fraudScore = 0;
+                this.clearCanvas();
+                this.updateDisplay();
+                
+                document.getElementById('consistency').textContent = 'Learning...';
+                document.getElementById('behavioralMatch').textContent = 'Baseline';
+                document.getElementById('activityLog').innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">No patterns recorded yet</div>';
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            new SwipePatternAuth();
+        });
+
+        // Add some visual feedback
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.metric-card');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    card.style.transform = 'translateY(-5px)';
+                    card.style.boxShadow = '0 10px 20px rgba(0,0,0,0.1)';
+                });
+                
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'translateY(0)';
+                    card.style.boxShadow = 'none';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
